@@ -425,12 +425,11 @@ impl Run<'_, '_> {
             },
             (false, p) => {
                 let value_flags = p.map(|p| p.value_flags.as_slice()).unwrap_or_default();
-                let subcommand = positionals(&argv[1..], value_flags)
-                    .first()
-                    .map(|s| s.to_string());
+                let tool = basename(&argv[0]);
+                let subcommand = history_subcommand(&tool, &argv[1..], value_flags);
                 Segment {
                     cwd: self.cwd.clone(),
-                    tool: Some(basename(&argv[0])),
+                    tool: Some(tool),
                     subcommand,
                     profile: p.map(|p| p.name.clone()),
                     class: p.map(|p| p.class),
@@ -470,6 +469,40 @@ impl Run<'_, '_> {
             self.segments[segment].class = Some(Class::Medium);
         }
     }
+}
+
+fn history_subcommand(tool: &str, args: &[String], value_flags: &[String]) -> Option<String> {
+    let pos = positionals(args, value_flags);
+    let first = *pos.first()?;
+    let index = args.iter().position(|arg| arg == first)?;
+    let interpreter =
+        matches!(tool, "python" | "python3" | "node" | "ruby" | "perl") || SHELLS.contains(&tool);
+    let inline = args[..index].iter().any(|arg| {
+        matches!(
+            arg.as_str(),
+            "-c" | "-m" | "-e" | "--eval" | "-p" | "--print"
+        )
+    });
+    let script = first.contains('/')
+        || Path::new(first)
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .is_some_and(|ext| {
+                matches!(ext, "py" | "js" | "mjs" | "cjs" | "ts" | "rb" | "pl" | "sh")
+            });
+    if interpreter && !inline && script {
+        // Only use the argument immediately after the script: an option's value
+        // must not become a subcommand when positionals skips the option itself.
+        if let Some(next) = args.get(index + 1).filter(|word| {
+            word.starts_with(|c: char| c.is_ascii_alphabetic())
+                && word
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+        }) {
+            return Some(format!("{first} {next}"));
+        }
+    }
+    Some(first.to_string())
 }
 
 fn basename(path: &str) -> String {

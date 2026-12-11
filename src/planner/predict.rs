@@ -383,6 +383,26 @@ mod tests {
     }
 
     #[test]
+    fn script_subcommands_use_separate_predictions() {
+        for (source, mem, seconds) in [
+            ("python3 tool.py slow", G, Some(60.0)),
+            ("python3 tool.py fast", 64 << 20, Some(1.0)),
+            ("python3 tool.py new", 512 << 20, None),
+        ] {
+            let prediction = with_history(source, "", |lookup| match lookup {
+                Lookup::ProjectKey("python3 tool.py slow") => stats(Some(G), 60.0),
+                Lookup::ProjectKey("python3 tool.py fast") => stats(Some(64 << 20), 1.0),
+                _ => Stats::default(),
+            });
+            assert_eq!(
+                (prediction.mem, prediction.seconds),
+                (mem, seconds),
+                "{source}"
+            );
+        }
+    }
+
+    #[test]
     fn keys() {
         let profiles = Profiles::builtin();
         let dir = tempfile::tempdir().unwrap();
