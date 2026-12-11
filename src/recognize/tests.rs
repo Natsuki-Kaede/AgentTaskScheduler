@@ -313,8 +313,14 @@ fn script_subcommands_in_history_keys() {
     for (source, expected) in [
         ("python3 tool.py slow", "python3 tool.py slow"),
         ("python3 tool.py fast", "python3 tool.py fast"),
-        ("python tool.py check-all_2 extra", "python tool.py check-all_2"),
-        ("/usr/bin/python3 -u ./tool.py fast", "python3 ./tool.py fast"),
+        (
+            "python tool.py check-all_2 extra",
+            "python tool.py check-all_2",
+        ),
+        (
+            "/usr/bin/python3 -u ./tool.py fast",
+            "python3 ./tool.py fast",
+        ),
         ("python3 scripts/tool fast", "python3 scripts/tool fast"),
         ("node tool.js build", "node tool.js build"),
         ("node tool.mjs build", "node tool.mjs build"),

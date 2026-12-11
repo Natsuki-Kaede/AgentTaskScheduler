@@ -475,11 +475,14 @@ fn history_subcommand(tool: &str, args: &[String], value_flags: &[String]) -> Op
     let pos = positionals(args, value_flags);
     let first = *pos.first()?;
     let index = args.iter().position(|arg| arg == first)?;
-    let interpreter = matches!(tool, "python" | "python3" | "node" | "ruby" | "perl")
-        || SHELLS.contains(&tool);
-    let inline = args[..index]
-        .iter()
-        .any(|arg| matches!(arg.as_str(), "-c" | "-m" | "-e" | "--eval" | "-p" | "--print"));
+    let interpreter =
+        matches!(tool, "python" | "python3" | "node" | "ruby" | "perl") || SHELLS.contains(&tool);
+    let inline = args[..index].iter().any(|arg| {
+        matches!(
+            arg.as_str(),
+            "-c" | "-m" | "-e" | "--eval" | "-p" | "--print"
+        )
+    });
     let script = first.contains('/')
         || Path::new(first)
             .extension()

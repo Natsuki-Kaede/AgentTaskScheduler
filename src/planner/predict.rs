@@ -394,7 +394,11 @@ mod tests {
                 Lookup::ProjectKey("python3 tool.py fast") => stats(Some(64 << 20), 1.0),
                 _ => Stats::default(),
             });
-            assert_eq!((prediction.mem, prediction.seconds), (mem, seconds), "{source}");
+            assert_eq!(
+                (prediction.mem, prediction.seconds),
+                (mem, seconds),
+                "{source}"
+            );
         }
     }
 
