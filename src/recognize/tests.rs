@@ -306,6 +306,59 @@ fn argv_entry_and_history_keys() {
 }
 
 #[test]
+fn script_subcommands_in_history_keys() {
+    let dir = tempfile::tempdir().unwrap();
+    let profiles = Profiles::builtin();
+    let r = Recognizer::new(&profiles, &[]);
+    for (source, expected) in [
+        ("python3 tool.py slow", "python3 tool.py slow"),
+        ("python3 tool.py fast", "python3 tool.py fast"),
+        ("python tool.py check-all_2 extra", "python tool.py check-all_2"),
+        ("/usr/bin/python3 -u ./tool.py fast", "python3 ./tool.py fast"),
+        ("python3 scripts/tool fast", "python3 scripts/tool fast"),
+        ("node tool.js build", "node tool.js build"),
+        ("node tool.mjs build", "node tool.mjs build"),
+        ("node tool.cjs build", "node tool.cjs build"),
+        ("node tool.ts build", "node tool.ts build"),
+        ("ruby tool.rb check", "ruby tool.rb check"),
+        ("perl tool.pl check", "perl tool.pl check"),
+        ("bash tool.sh check", "bash tool.sh check"),
+        ("python3 tool.py", "python3 tool.py"),
+        ("python3 tool.py data.csv", "python3 tool.py"),
+        ("python3 tool.py ./data", "python3 tool.py"),
+        ("python3 tool.py /tmp/data", "python3 tool.py"),
+        ("python3 tool.py 42", "python3 tool.py"),
+        ("python3 tool.py -1", "python3 tool.py"),
+        ("python3 tool.py --help", "python3 tool.py"),
+        ("python3 tool.py --output report", "python3 tool.py"),
+        ("python3 tool.py -- fast", "python3 tool.py"),
+        ("python3 tool.py _check", "python3 tool.py"),
+        ("python3 tool.py 'two words'", "python3 tool.py"),
+        ("python3 -m pytest", "python3 pytest"),
+        ("python3 -m package.py fast", "python3 package.py"),
+        ("python3 -c 'tool.py' fast", "python3 tool.py"),
+        ("node -e 'tool.js' fast", "node tool.js"),
+        ("python3", "python3"),
+        ("git -C repo log --oneline", "git log"),
+        ("cat scripts/tool.py fast", "cat scripts/tool.py"),
+        ("cargo test fast", "cargo test"),
+    ] {
+        let analysis = r.shell(source, dir.path());
+        assert_eq!(
+            crate::planner::predict::line_key(&analysis).as_deref(),
+            Some(expected),
+            "shell: {source}"
+        );
+        let argv = &analysis.segments[0].argv;
+        assert_eq!(
+            crate::planner::predict::line_key(&r.argv(argv, dir.path())).as_deref(),
+            Some(expected),
+            "argv: {source}"
+        );
+    }
+}
+
+#[test]
 fn script_recursion_is_bounded() {
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(
